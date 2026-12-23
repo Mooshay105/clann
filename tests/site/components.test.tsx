@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { groupByLetter } from "@/components/ClanIndex";
 import { ClanEntry, listNames } from "@/components/ClanEntry";
 import { search } from "@/components/Finder";
 import { labels } from "@/components/Tartan";
@@ -10,6 +11,7 @@ import type { ClanTartan } from "@/lib/types";
 const clan = (slug: string, name: string, motto?: string): ClanSummary => ({
   slug,
   name,
+  areas: [],
   chiefed: true,
   ...(motto ? { motto } : {}),
 });
@@ -144,6 +146,7 @@ describe("ClanEntry", () => {
     expect(html).toContain("Clan Grant");
     expect(html).toContain("Stand fast");
     expect(html).toContain("linear-gradient");
+    expect(html).toContain("background-size:100% 100%");
   });
 
   test("works without a motto or tartan", () => {
@@ -151,5 +154,24 @@ describe("ClanEntry", () => {
     expect(html).toContain("Clan Bell");
     expect(html).not.toContain("entry-meta");
     expect(html).not.toContain("linear-gradient");
+  });
+});
+
+describe("ClanIndex filters", () => {
+  const list: ClanSummary[] = [
+    { ...clan("grant", "Clan Grant"), areas: ["Highlands"] },
+    { ...clan("graham", "Clan Graham"), areas: ["Highlands", "Lowlands"] },
+    { ...clan("bell", "Clan Bell"), areas: ["Lowlands"], chiefed: false },
+  ];
+  const slugs = (filter: Parameters<typeof groupByLetter>[1]) =>
+    groupByLetter(list, filter).flatMap(([, clans]) => clans.map((c) => c.slug));
+
+  test("a clan in both areas shows under each", () => {
+    expect(slugs({ area: "Highlands", chiefed: false })).toEqual(["grant", "graham"]);
+    expect(slugs({ area: "Lowlands", chiefed: false })).toEqual(["graham", "bell"]);
+  });
+
+  test("filters combine", () => {
+    expect(slugs({ area: "Lowlands", chiefed: true })).toEqual(["graham"]);
   });
 });

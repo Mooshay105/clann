@@ -17,10 +17,14 @@ export async function generateMetadata({ params }: PageProps<"/clans/[slug]">): 
   if (!clan) return {};
   return {
     title: clan.name,
-    description: [clan.motto && `Motto: ${clan.motto}.`, clan.seat && `Seat: ${clan.seat}.`, `${clan.chiefed ? "Chiefed" : "Armigerous"} clan.`]
+    description: clan.text?.summary[0] ?? [clan.motto && `Motto: ${clan.motto}.`, clan.seat && `Seat: ${clan.seat}.`, `${clan.chiefed ? "Chiefed" : "Armigerous"} clan.`]
       .filter(Boolean)
       .join(" "),
   };
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 function Refs({ refs }: { refs: ClanRef[] }) {
@@ -46,14 +50,21 @@ export default async function ClanPage({ params }: PageProps<"/clans/[slug]">) {
   const band = clan.tartans[0];
   const linkedBranches = clan.branches.filter((b) => b.slug);
   const otherBranches = clan.branches.filter((b) => !b.slug);
+  const hasArticle = !clan.wikipediaUrl.includes("List_of_Scottish_clans");
+  const text = clan.text;
   const hasFamily = clan.parents.length + clan.branches.length + clan.allies.length + clan.rivals.length > 0;
 
   const particulars: [string, React.ReactNode][] = [];
+  if (clan.gaelicName) particulars.push(["Gaelic name", <span key="g" lang="gd">{clan.gaelicName}</span>]);
   if (clan.motto) particulars.push(["Motto", <q key="m" lang="">{clan.motto}</q>]);
   if (clan.mottoTranslation) particulars.push(["Meaning", clan.mottoTranslation]);
   if (clan.warCry) particulars.push(["War cry", clan.warCry]);
+  if (clan.crest) particulars.push(["Crest", clan.crest]);
   if (clan.plantBadge) particulars.push(["Plant badge", clan.plantBadge]);
+  if (clan.pipeMusic) particulars.push(["Pipe music", clan.pipeMusic]);
   particulars.push(["Chief", clan.chiefed ? (clan.chief ?? "Recognised, name not recorded") : "None. This is an armigerous clan."]);
+  if (clan.chiefTitle) particulars.push(["Chief’s title", clan.chiefTitle]);
+  if (clan.lastChief) particulars.push(["Last known chief", clan.lastChief]);
   if (clan.seat)
     particulars.push([
       "Seat",
@@ -130,6 +141,31 @@ export default async function ClanPage({ params }: PageProps<"/clans/[slug]">) {
         </aside>
 
         <div className="clan-main">
+          <section aria-labelledby="about" className="about">
+            <h2 id="about">About the clan</h2>
+            {text?.summary.map((p) => <p key={p}>{p}</p>)}
+            {text && text.origins.length > 0 && (
+              <>
+                <h3>Origins</h3>
+                {text.origins.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+              </>
+            )}
+            {text ? (
+              <p className="note">
+                Shortened from <a href={text.source.url}>{text.source.title}</a> on Wikipedia, as{" "}
+                <a href={text.source.revisionUrl}>edited on {formatDate(text.source.revised)}</a>, CC BY-SA 4.0.
+              </p>
+            ) : (
+              <p className="note">
+                {hasArticle
+                  ? "Wikipedia’s article gives no history for this clan."
+                  : "Wikipedia has no article on this clan, so only the few facts in its list of clans are shown here."}
+              </p>
+            )}
+          </section>
+
           <section aria-labelledby="tartans">
             <h2 id="tartans">Tartans</h2>
             {clan.tartans.length > 1 && (
@@ -223,7 +259,7 @@ export default async function ClanPage({ params }: PageProps<"/clans/[slug]">) {
             <h2 id="sources">Sources</h2>
             <ul>
               <li>
-                <a href={clan.wikipediaUrl}>{clan.wikipediaUrl.includes("List_of_Scottish_clans") ? "List of Scottish clans" : clan.name}</a>{" "}
+                <a href={clan.wikipediaUrl}>{hasArticle ? clan.name : "List of Scottish clans"}</a>{" "}
                 on Wikipedia, CC BY-SA 4.0
               </li>
               {clan.wikidataId && (

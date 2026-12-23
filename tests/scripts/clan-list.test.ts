@@ -134,3 +134,10 @@ describe("emptyish", () => {
     expect(emptyish("  Armadale Castle ")).toBe("Armadale Castle");
   });
 });
+
+test("splitMotto keeps only the first of two mottoes' translations", () => {
+  expect(splitMotto("Amo Probos (Love the virtuous), Virtute tutus (Protected by virtue)")).toEqual({
+    motto: "Amo Probos",
+    translation: "Love the virtuous",
+  });
+});

@@ -1,14 +1,16 @@
 {
   "counts": {
     "clans": 361,
-    "withArticle": 233,
+    "withArticle": 245,
     "chiefed": 159,
     "armigerous": 202,
     "withTartan": 217,
     "tartans": 683,
-    "withParents": 78,
+    "withParents": 80,
+    "withClanText": 243,
+    "withGaelicName": 114,
     "withInception": 2,
-    "withSeatCoords": 133,
+    "withSeatCoords": 132,
     "notablePeople": 458
   },
   "noArticle": [
@@ -29,7 +31,6 @@
     "beveridge",
     "binning",
     "blackstock",
-    "blair",
     "blane",
     "blyth",
     "brisbane",
@@ -38,7 +39,6 @@
     "caldwell",
     "callender",
     "chalmers",
-    "cheyne",
     "clelland",
     "clephane",
     "congilton",
@@ -47,29 +47,24 @@
     "dalrymple",
     "dalziel",
     "dennistoun",
-    "fletcher",
     "fotheringham",
     "fullarton",
     "galloway",
-    "gartshore",
     "gibsone",
     "gladstains",
     "glas",
-    "glen",
     "glendinning",
     "haliburton",
     "halkerston",
     "halket",
     "harris",
     "hepburn",
-    "heron",
     "herries",
     "hogarth",
     "hogg",
     "hopkirk",
     "horsburgh",
     "hutton",
-    "inglis",
     "irving",
     "kinloch",
     "kinnaird",
@@ -89,10 +84,8 @@
     "maule",
     "mcdowell",
     "mckenzie-of-torry",
-    "mckerrell",
     "mcritchie",
     "meldrum",
-    "melville",
     "mercer",
     "moncur",
     "monteith",
@@ -109,7 +102,6 @@
     "ochterlony",
     "orrock",
     "paisley",
-    "paterson",
     "patullo",
     "pennycook",
     "pentland",
@@ -129,10 +121,8 @@
     "spottiswood",
     "sydserf",
     "symmers",
-    "tailyour",
     "tait",
     "tennant",
-    "troup",
     "vans",
     "wardlaw",
     "wauchope",
@@ -180,7 +170,6 @@
     "beveridge",
     "binning",
     "blackstock",
-    "blair",
     "blane",
     "blyth",
     "brisbane",
@@ -189,7 +178,6 @@
     "caldwell",
     "callender",
     "chalmers",
-    "cheyne",
     "clelland",
     "clephane",
     "congilton",
@@ -198,29 +186,24 @@
     "dalrymple",
     "dalziel",
     "dennistoun",
-    "fletcher",
     "fotheringham",
     "fullarton",
     "galloway",
-    "gartshore",
     "gibsone",
     "gladstains",
     "glas",
-    "glen",
     "glendinning",
     "haliburton",
     "halkerston",
     "halket",
     "harris",
     "hepburn",
-    "heron",
     "herries",
     "hogarth",
     "hogg",
     "hopkirk",
     "horsburgh",
     "hutton",
-    "inglis",
     "irving",
     "kinloch",
     "kinnaird",
@@ -240,10 +223,8 @@
     "maule",
     "mcdowell",
     "mckenzie-of-torry",
-    "mckerrell",
     "mcritchie",
     "meldrum",
-    "melville",
     "mercer",
     "moncur",
     "monteith",
@@ -260,7 +241,6 @@
     "ochterlony",
     "orrock",
     "paisley",
-    "paterson",
     "patullo",
     "pennycook",
     "pentland",
@@ -280,10 +260,8 @@
     "spottiswood",
     "sydserf",
     "symmers",
-    "tailyour",
     "tait",
     "tennant",
-    "troup",
     "vans",
     "wardlaw",
     "wauchope",
@@ -720,7 +698,7 @@
       "slug": "barclay",
       "field": "branches",
       "name": "Barclay de Tolly (Russian nobility)",
-      "link": "Barclay de Tolly (Russian nobility)"
+      "link": "Barclay de Tolly"
     },
     {
       "slug": "barclay",
@@ -2954,6 +2932,21 @@
       "link": "Clan MacIntyre#Other MacIntyre families and groups"
     },
     {
+      "slug": "cheyne",
+      "field": "branches",
+      "name": "Cheyne of Dundarg"
+    },
+    {
+      "slug": "cheyne",
+      "field": "branches",
+      "name": "Cheyne of Pitfitchie"
+    },
+    {
+      "slug": "cheyne",
+      "field": "branches",
+      "name": "Cheyne of Straloch"
+    },
+    {
       "slug": "chisholm",
       "field": "allies",
       "name": "Clan MacDonald of Lochalsh",
@@ -3717,12 +3710,6 @@
       "field": "allies",
       "name": "Clan Bell",
       "link": "Clan Bell"
-    },
-    {
-      "slug": "douglas",
-      "field": "allies",
-      "name": "Clan Heron",
-      "link": "Clan Heron"
     },
     {
       "slug": "douglas",
@@ -5727,12 +5714,6 @@
       "name": "Tod(d)"
     },
     {
-      "slug": "gordon",
-      "field": "septs",
-      "name": "Troup",
-      "link": "Clan Troup"
-    },
-    {
       "slug": "graham",
       "field": "branches",
       "name": "Graham baronets",
@@ -6166,12 +6147,6 @@
       "slug": "grant",
       "field": "branches",
       "name": "Knockando"
-    },
-    {
-      "slug": "gregor",
-      "field": "allies",
-      "name": "Clan Tailyour",
-      "link": "Clan Tailyour"
     },
     {
       "slug": "gregor",
@@ -7940,6 +7915,12 @@
       "name": "MacInrig"
     },
     {
+      "slug": "heron",
+      "field": "rivals",
+      "name": "Clan Tait",
+      "link": "Tait (surname)"
+    },
+    {
       "slug": "home",
       "field": "branches",
       "name": "Home of Blackadder",
@@ -8233,6 +8214,90 @@
       "field": "branches",
       "name": "Hunter, or Orby Hunter, of Croyland Abbey, county Lincoln",
       "link": "Hunter, or Orby Hunter, of Croyland Abbey, county Lincoln"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Auchindinny",
+      "link": "Auchindinny"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Branxholme",
+      "link": "Branxholme"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Craigend",
+      "link": "Craigend Castle"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Cramond",
+      "link": "Inglis Baronets of Cramond (1687)"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Fingask",
+      "link": "Fingask Castle"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Gairloch",
+      "link": "Inglis Baronets of Gairloch (1703)"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Hartwood",
+      "link": "Hartwood"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Inglistarvit",
+      "link": "Fife"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Manor",
+      "link": "Manor, Scottish Borders"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Milton Bryan",
+      "link": "Inglis Baronets of Milton Bryan (1801)"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Murdostoun",
+      "link": "Murdostoun"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Newtonleys",
+      "link": "Newton Leys"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "Inglis of Tarvit",
+      "link": "Scotstarvit Tower"
+    },
+    {
+      "slug": "inglis",
+      "field": "branches",
+      "name": "See also: Inglis baronets",
+      "link": "Inglis baronets"
     },
     {
       "slug": "innes",
@@ -8965,12 +9030,6 @@
       "slug": "kerr",
       "field": "branches",
       "name": "Kerr of Linton"
-    },
-    {
-      "slug": "kerr",
-      "field": "rivals",
-      "name": "Clan Heron",
-      "link": "Clan Heron"
     },
     {
       "slug": "kerr",
@@ -11318,12 +11377,6 @@
       "slug": "mackay",
       "field": "branches",
       "name": "Mackay of Achmonie"
-    },
-    {
-      "slug": "mackay",
-      "field": "branches",
-      "name": "Mackay of Ardbrecknish",
-      "link": "John MacKay, Baron MacKay of Ardbrecknish"
     },
     {
       "slug": "mackay",
@@ -16760,12 +16813,6 @@
     },
     {
       "slug": "maxwell",
-      "field": "allies",
-      "name": "Clan Heron",
-      "link": "Clan Heron"
-    },
-    {
-      "slug": "maxwell",
       "field": "branches",
       "name": "Maxwell of Cardoness"
     },
@@ -21218,18 +21265,6 @@
     {
       "slug": "sutherland",
       "field": "septs",
-      "name": "Cheney",
-      "link": "Clan Cheyne"
-    },
-    {
-      "slug": "sutherland",
-      "field": "septs",
-      "name": "Cheyne",
-      "link": "Clan Cheyne"
-    },
-    {
-      "slug": "sutherland",
-      "field": "septs",
       "name": "Clyne"
     },
     {
@@ -21639,7 +21674,7 @@
   ],
   "listRowsSharingAnArticle": [
     "Duncan (same article as robertson: Clan Robertson)",
-    "Robertson (unlinked row; same name as robertson)"
+    "Robertson (same article as robertson: Clan Robertson)"
   ],
   "brokenListLinks": [
     "Hogarth → [[Clan Hogarth]]",
@@ -21647,6 +21682,22 @@
     "Mac Domhnaill → [[Clan Mac Domhnaill]]",
     "McDowell → [[Clan McDowell]]"
   ],
+  "articlesFoundByName": [
+    "Blair → Clan Blair",
+    "Cheyne → Clan Cheyne",
+    "Fletcher → Clan Fletcher",
+    "Gartshore → Clan Gartshore",
+    "Glen → Clan Glen",
+    "Heron → Clan Heron",
+    "Inglis → Clan Inglis",
+    "McKerrell → Clan McKerrell",
+    "Melville → Clan Melville",
+    "Paterson → Clan Paterson",
+    "Robertson → Clan Robertson",
+    "Tailyour → Clan Tailyour",
+    "Troup → Clan Troup"
+  ],
+  "unreadInfoboxParams": [],
   "unknownOverrideSlugs": [],
   "nameVariantGroupsWithNoClan": []
 }

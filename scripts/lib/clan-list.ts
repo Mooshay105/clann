@@ -51,6 +51,7 @@ export function splitMotto(plain: string): { motto?: string; translation?: strin
   function clean(a: string, b: string) {
     const motto = unquote(a.replace(/[,;:.\s]+$/, ""));
     const translation = b
+      .replace(/^([^()[\]]*)[)\]][\s\S]*$/, "$1")
       .replace(/^(latin|gaelic|scottish gaelic|scots|french|english|old french)\s*[:=]\s*/i, "")
       .replace(/^["“'‘]|["”'’]$/g, "")
       .trim();

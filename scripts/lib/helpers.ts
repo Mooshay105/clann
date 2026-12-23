@@ -66,8 +66,8 @@ export function deepMerge<T>(base: T, patch: unknown): T {
 }
 
 export const KEY_ORDER: (keyof Clan)[] = [
-  "slug", "name", "wikipediaUrl", "wikidataId", "motto", "mottoTranslation", "warCry", "plantBadge",
-  "region", "district", "seat", "historicSeat", "seatCoords", "inception", "chief", "chiefed", "crestImage",
+  "slug", "name", "wikipediaUrl", "wikidataId", "text", "gaelicName", "motto", "mottoTranslation", "warCry", "plantBadge", "crest", "pipeMusic",
+  "region", "district", "seat", "historicSeat", "seatCoords", "inception", "chief", "chiefTitle", "lastChief", "chiefed", "crestImage",
   "parents", "descendants", "septs", "branches", "allies", "rivals", "notablePeople", "tartans",
 ];
 

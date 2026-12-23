@@ -8,7 +8,7 @@ export function ClanEntry({ clan }: { clan: ClanSummary }) {
   return (
     <li>
       <Link href={`/clans/${clan.slug}`} className="entry">
-        <span className="selvedge" style={strip ? { backgroundImage: strip } : undefined} aria-hidden="true" />
+        <span className="selvedge" style={strip ? { backgroundImage: strip, backgroundSize: "100% 100%" } : undefined} aria-hidden="true" />
         <span className="entry-name">{clan.name}</span>
         {clan.motto && <span className="entry-meta">{clan.motto}</span>}
       </Link>
