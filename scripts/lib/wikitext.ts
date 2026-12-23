@@ -84,7 +84,7 @@ export function splitTopLevel(s: string, sep = "|"): string[] {
 /** Named params of a template's inner text. Keys lower-cased, `_` → space. */
 export function templateParams(inner: string): Record<string, string> {
   const params: Record<string, string> = {};
-  for (const part of splitTopLevel(inner).slice(1)) {
+  for (const part of splitTopLevel(inner.replace(/<!--[\s\S]*?-->/g, "")).slice(1)) {
     const eq = part.indexOf("=");
     if (eq === -1) continue;
     const key = normName(part.slice(0, eq));
@@ -114,7 +114,7 @@ function expandTemplate(inner: string): string {
   if (name === "lang" || name === "lang2") return positional[1] ?? "";
   if (/^lang-/.test(name) || name === "langx") return positional[name === "langx" ? 1 : 0] ?? "";
   if (name === "transl" || name === "transliteration") return positional[positional.length - 1] ?? "";
-  if (/^(nowrap|nobr|small|smaller|big|nobold|noitalic|nowrap begin|resize|sc|smallcaps|small caps|abbr|lang-en|ipa|script|native name)$/.test(name)) {
+  if (/^(nowrap|nobr|small|smaller|big|nobold|noitalic|nowrap begin|resize|sc|smallcaps|small caps|abbr|lang-en|script|native name)$/.test(name)) {
     return (name === "native name" ? positional[1] : name === "resize" ? positional[positional.length - 1] : positional[0]) ?? "";
   }
   if (name === "ill" || name === "interlanguage link") return positional[0] ? `[[${positional[0]}]]` : "";
@@ -126,6 +126,7 @@ function expandTemplate(inner: string): string {
     return "\n" + positional.join("\n") + "\n";
   }
   if (name === "nbsp") return " ";
+  if (name === "convert" || name === "cvt") return positional.slice(0, 2).join(" ");
   return "";
 }
 
@@ -181,7 +182,8 @@ function tidy(s: string) {
     .replace(/ *\n */g, "\n")
     .replace(/\n{2,}/g, "\n")
     .replace(/\s+([,.;:)])/g, "$1")
-    .replace(/\(\s+/g, "(")
+    .replace(/([([])[\s,;:]+/g, "$1")
+    .replace(/ ?(\(\)|\[\])/g, "")
     .replace(/^[\s,;:*•·]+|[\s,;:*•·]+$/g, "")
     .trim();
 }

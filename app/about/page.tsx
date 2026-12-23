@@ -16,8 +16,9 @@ export default function About() {
         The list of clans, their mottoes, seats, chiefs, branches, allies, rivals and septs come from the{" "}
         <a href="https://en.wikipedia.org/wiki/List_of_Scottish_clans">List of Scottish clans</a> and each clan&rsquo;s
         article on English Wikipedia. That text is available under{" "}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Clans without their own article
-        only have what the list records.
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The
+        history on each page is the start of that article, cut at the end of a sentence, with a link to the exact version it
+        came from. Clans without their own article only have what the list records.
       </p>
       <p>
         Founding dates, seat coordinates and notable people come from <a href="https://www.wikidata.org/">Wikidata</a>{" "}

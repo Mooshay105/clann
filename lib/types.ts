@@ -1,5 +1,24 @@
 // Shared data types for data/clans.json. Used by scripts/pull-data.ts and the site.
 
+/** The Wikipedia page a passage was taken from, at the version that was read. */
+export type TextSource = {
+  title: string;
+  url: string;
+  /** Permanent link to the exact revision, for CC BY-SA credit. */
+  revisionUrl: string;
+  /** When that revision was saved, as YYYY-MM-DD. */
+  revised: string;
+};
+
+/** Prose about a clan, shortened from Wikipedia at sentence ends. Each list holds plain-text paragraphs. */
+export type ClanText = {
+  /** The article's opening. */
+  summary: string[];
+  /** The start of its history or origins section. */
+  origins: string[];
+  source: TextSource;
+};
+
 /** A reference to another clan. `slug` is set only when the name resolved to a clan in the dataset. */
 export type ClanRef = { slug?: string; name: string };
 
@@ -29,10 +48,16 @@ export type Clan = {
   /** Article URL. If the clan has no article, this points at List_of_Scottish_clans. */
   wikipediaUrl: string;
   wikidataId?: string;
+  text?: ClanText;
+  /** The clan's name in Scottish Gaelic, as the infobox gives it. */
+  gaelicName?: string;
   motto?: string;
   mottoTranslation?: string;
   warCry?: string;
   plantBadge?: string;
+  /** What the crest shows, usually in heraldic terms. */
+  crest?: string;
+  pipeMusic?: string;
   region?: string;
   district?: string;
   seat?: string;
@@ -41,6 +66,9 @@ export type Clan = {
   /** Wikidata P571 as given (formatted to its precision), never guessed. */
   inception?: string;
   chief?: string;
+  chiefTitle?: string;
+  /** The last known chief of a clan that has none today. */
+  lastChief?: string;
   /** false = armigerous clan (no chief recognised by the Lord Lyon). */
   chiefed: boolean;
   /** Crest badge image on Wikimedia Commons. */

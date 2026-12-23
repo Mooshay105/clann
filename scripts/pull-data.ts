@@ -8,10 +8,12 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Clan, ClanRef, ClansFile, NameEntry, NamesFile, NotablePerson } from "../lib/types";
+import type { Clan, ClanRef, ClansFile, ClanText, NameEntry, NamesFile, NotablePerson, TextSource } from "../lib/types";
 import { parseClanList, splitMotto, emptyish, type ListRow } from "./lib/clan-list";
 import { fetchJson, setFresh, stats } from "./lib/http";
 import { matchTartans, normName, tartanSourceUrls, TARTAN_DB_COMMIT } from "./lib/tartans";
+import { leadText, originText } from "./lib/article-text";
+import { plainField, rawField, unreadParams } from "./lib/infobox";
 import { septsFromSection } from "./lib/septs-section";
 import { chunk, clanKey, dedupeRefs, deepMerge, formatTime, ordered, qid, refSort, round, slugify, wikiUrl } from "./lib/helpers";
 import { findTemplate, firstLink, templateParams, toItems, toPlain, type ListItem } from "./lib/wikitext";
@@ -29,7 +31,7 @@ type QueryPage = {
   missing?: boolean;
   invalid?: boolean;
   pageprops?: { wikibase_item?: string };
-  revisions?: { slots: { main: { content: string } } }[];
+  revisions?: { revid: number; timestamp: string; slots: { main: { content: string } } }[];
 };
 type QueryResponse = {
   error?: { info: string };
@@ -54,7 +56,19 @@ async function api<T>(params: Record<string, string>): Promise<T> {
   return res;
 }
 
-type Resolved = { title?: string; fragment?: string; wikidataId?: string; content?: string; missing?: boolean };
+type Resolved = { title?: string; fragment?: string; wikidataId?: string; content?: string; source?: TextSource; missing?: boolean };
+
+function textSource(page: QueryPage): TextSource | undefined {
+  const revision = page.revisions?.[0];
+  return revision
+    ? {
+        title: page.title,
+        url: wikiUrl(page.title),
+        revisionUrl: `https://en.wikipedia.org/w/index.php?oldid=${revision.revid}`,
+        revised: revision.timestamp.slice(0, 10),
+      }
+    : undefined;
+}
 
 /**
  * Resolve titles (normalisation + redirects), 50 per request.
@@ -75,7 +89,7 @@ async function resolveTitles(titles: string[], content: boolean): Promise<Map<st
         redirects: "1",
         prop: content ? "pageprops|revisions" : "pageprops",
         ppprop: "wikibase_item",
-        ...(content ? { rvprop: "content", rvslots: "main" } : {}),
+        ...(content ? { rvprop: "ids|timestamp|content", rvslots: "main" } : {}),
         ...cont,
       });
       for (const n of res.query?.normalized ?? []) norm.set(n.from, n.to);
@@ -104,6 +118,7 @@ async function resolveTitles(titles: string[], content: boolean): Promise<Map<st
         fragment,
         wikidataId: page.pageprops?.wikibase_item,
         content: page.revisions?.[0]?.slots.main.content,
+        source: textSource(page),
       });
     }
   }
@@ -112,6 +127,15 @@ async function resolveTitles(titles: string[], content: boolean): Promise<Map<st
 
 // ---------------------------------------------------------------------------
 // Wikidata
+
+function badgeFile(raw: string | undefined): string | undefined {
+  return raw ? toPlain(raw).replace(/^(file|image):/i, "").trim() || undefined : undefined;
+}
+
+function clanName(raw: string | undefined): string | undefined {
+  const name = raw ? emptyish(toPlain(raw, "\n").split("\n")[0]) : undefined;
+  return name && !/^(clan|house)\s/i.test(name) ? `Clan ${name}` : name;
+}
 
 type SparqlResponse = { results: { bindings: Record<string, { value: string; datatype?: string }>[] } };
 
@@ -223,6 +247,21 @@ async function main() {
   // 2. Articles (wikitext + Wikidata IDs, 50 per request) -------------------
   const articles = await resolveTitles(rows.flatMap((r) => (r.link ? [r.link] : [])), true);
 
+  const hasArticle = (r: ListRow) => {
+    const art = r.link ? articles.get(r.link) : undefined;
+    return art !== undefined && !art.missing && !art.fragment;
+  };
+  const guessTitle = (r: ListRow) => `Clan ${r.displayName}`;
+  const guesses = await resolveTitles(rows.filter((r) => !hasArticle(r)).map(guessTitle), true);
+  const foundArticles: string[] = [];
+  for (const row of rows.filter((r) => !hasArticle(r))) {
+    const guess = guesses.get(guessTitle(row));
+    if (!guess?.title || guess.fragment || !/^clan\s/i.test(guess.title)) continue;
+    row.link = guessTitle(row);
+    articles.set(row.link, guess);
+    foundArticles.push(`${row.displayName} → ${guess.title}`);
+  }
+
   type Draft = {
     row: ListRow;
     slug: string;
@@ -230,6 +269,7 @@ async function main() {
     wikidataId?: string;
     infobox?: Record<string, string>;
     content?: string;
+    source?: TextSource;
   };
   const drafts: Draft[] = [];
   const byTitle = new Map<string, Draft>();
@@ -265,6 +305,7 @@ async function main() {
       wikidataId: title ? art?.wikidataId : undefined,
       infobox: inner ? templateParams(inner) : undefined,
       content: art?.content && !art.fragment ? art.content : undefined,
+      source: art?.source,
     };
     drafts.push(d);
     if (title) {
@@ -285,7 +326,7 @@ async function main() {
   for (const d of drafts) {
     addKey(clanKey(d.row.displayName), d.slug);
     if (d.title && /^clan\s/i.test(d.title)) addKey(clanKey(d.title), d.slug);
-    const ibName = d.infobox?.["clan name"] ? toPlain(d.infobox["clan name"]) : "";
+    const ibName = d.infobox ? (plainField(d.infobox, "name") ?? "") : "";
     if (ibName && /^clan\s/i.test(ibName)) addKey(clanKey(ibName), d.slug);
   }
   // "Clan Donald" / "Clan Gregor" are known by their Mac- form (MacDonald, MacGregor) in tartan
@@ -296,8 +337,8 @@ async function main() {
   }
 
   // Resolve relationship link targets + seat links (redirects, Wikidata IDs).
-  const relFields = { septs: ["septs"], branches: ["branches"], allies: ["allied clans", "allies"], rivals: ["rival clans", "rivals"] } as const;
-  type RelKey = keyof typeof relFields;
+  const relFields = ["septs", "branches", "allies", "rivals"] as const;
+  type RelKey = (typeof relFields)[number];
   const items = new Map<Draft, Record<RelKey, ListItem[]>>();
   const septsFromSections: string[] = [];
   const seatLinks = new Map<Draft, string | undefined>();
@@ -305,8 +346,8 @@ async function main() {
   for (const d of drafts) {
     const ib = d.infobox ?? {};
     const rec = {} as Record<RelKey, ListItem[]>;
-    for (const k of Object.keys(relFields) as RelKey[]) {
-      const raw = relFields[k].map((f) => ib[f]).find(Boolean);
+    for (const k of relFields) {
+      const raw = rawField(ib, k);
       rec[k] = raw ? toItems(raw) : [];
       // No septs in the infobox: fall back to the article's "Septs" section (e.g. Clan Gregor).
       if (k === "septs" && rec[k].length === 0 && d.content) {
@@ -349,44 +390,49 @@ async function main() {
     return slug ? { slug, name: it.text } : { name: it.text };
   };
 
+  const clanText = (d: Draft): ClanText | undefined => {
+    if (!d.content || !d.source) return undefined;
+    const text = { summary: leadText(d.content), origins: originText(d.content), source: d.source };
+    return text.summary.length || text.origins.length ? text : undefined;
+  };
+
   const clans: Clan[] = [];
   for (const d of drafts) {
     const ib = d.infobox ?? {};
-    const pick = (...names: string[]) => {
-      for (const n of names) {
-        const v = emptyish(ib[n] ? toPlain(ib[n]) : undefined);
-        if (v) return v;
-      }
-      return undefined;
-    };
-    const mottoInfobox = ib["chiefs motto"] || ib["motto"] ? splitMotto(toPlain(ib["chiefs motto"] || ib["motto"])) : {};
+    const mottoInfobox = splitMotto(plainField(ib, "motto") ?? "");
     const motto = emptyish(mottoInfobox.motto) ?? d.row.motto;
     const sameMotto = motto && d.row.motto && normName(motto) === normName(d.row.motto);
     const mottoTranslation = emptyish(mottoInfobox.translation) ?? (sameMotto || !mottoInfobox.motto ? d.row.mottoTranslation : undefined);
 
-    const crestFile = (ib["image badge"] ? toPlain(ib["image badge"]).replace(/^(file|image):/i, "").trim() : "") || d.row.crestFile;
+    const crestFile = badgeFile(rawField(ib, "crestImage")) ?? d.row.crestFile;
     const rel = items.get(d)!;
     const refs = Object.fromEntries(
-      (Object.keys(relFields) as RelKey[]).map((k) => [k, dedupeRefs(rel[k].map((it) => resolveItem(d, k, it)))])
+      relFields.map((k) => [k, dedupeRefs(rel[k].map((it) => resolveItem(d, k, it)))])
     ) as Record<RelKey, ClanRef[]>;
 
     const seatQid = seatQ.get(d);
     clans.push({
       slug: d.slug,
-      name: (ib["clan name"] ? emptyish(toPlain(ib["clan name"], "\n").split("\n")[0]) : undefined) ?? (/^clan\s/i.test(d.title ?? "") ? d.title!.replace(/\s*\([^)]*\)$/, "") : `Clan ${d.row.displayName}`),
+      name: clanName(rawField(ib, "name")) ?? (/^clan\s/i.test(d.title ?? "") ? d.title!.replace(/\s*\([^)]*\)$/, "") : `Clan ${d.row.displayName}`),
       wikipediaUrl: d.title ? wikiUrl(d.title) : wikiUrl(LIST_PAGE),
       wikidataId: d.wikidataId,
+      text: clanText(d),
+      gaelicName: plainField(ib, "gaelicName"),
       motto,
       mottoTranslation,
-      warCry: pick("war cry", "chiefs slogan", "slogan") ?? d.row.warCry,
-      plantBadge: pick("plant badge", "clan badge") ?? d.row.plantBadge,
-      region: pick("region") ?? d.row.region,
-      district: pick("district"),
-      seat: pick("seat") ?? d.row.seat,
-      historicSeat: pick("historic seat") ?? d.row.historicSeat,
+      warCry: plainField(ib, "warCry") ?? d.row.warCry,
+      plantBadge: plainField(ib, "plantBadge") ?? d.row.plantBadge,
+      crest: plainField(ib, "crest"),
+      pipeMusic: plainField(ib, "pipeMusic"),
+      region: plainField(ib, "region") ?? d.row.region,
+      district: plainField(ib, "district"),
+      seat: plainField(ib, "seat") ?? d.row.seat,
+      historicSeat: plainField(ib, "historicSeat") ?? d.row.historicSeat,
       seatCoords: seatQid ? wd.coords.get(seatQid) : undefined,
       inception: d.wikidataId ? wd.inception.get(d.wikidataId) : undefined,
-      chief: d.row.chiefed ? (pick("chiefs name") ?? d.row.chief) : undefined,
+      chief: d.row.chiefed ? (plainField(ib, "chief") ?? d.row.chief) : undefined,
+      chiefTitle: d.row.chiefed ? plainField(ib, "chiefTitle") : undefined,
+      lastChief: d.row.chiefed ? undefined : plainField(ib, "lastChief"),
       chiefed: d.row.chiefed,
       crestImage: crestFile
         ? { file: crestFile, url: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(crestFile.replace(/ /g, "_"))}` }
@@ -512,6 +558,7 @@ async function main() {
 
   // 8. Report -----------------------------------------------------------------
   const withArticle = final.filter((c) => c.wikipediaUrl !== wikiUrl(LIST_PAGE));
+  const unread = unreadParams(drafts.flatMap((d) => (d.infobox ? [d.infobox] : [])));
   const report = {
     counts: {
       clans: final.length,
@@ -521,6 +568,8 @@ async function main() {
       withTartan: final.filter((c) => c.tartans.length).length,
       tartans: final.reduce((n, c) => n + c.tartans.length, 0),
       withParents: final.filter((c) => c.parents.length).length,
+      withClanText: final.filter((c) => c.text).length,
+      withGaelicName: final.filter((c) => c.gaelicName).length,
       withInception: final.filter((c) => c.inception).length,
       withSeatCoords: final.filter((c) => c.seatCoords).length,
       notablePeople: final.reduce((n, c) => n + c.notablePeople.length, 0),
@@ -538,6 +587,8 @@ async function main() {
     septsFromArticleSection: septsFromSections.sort(),
     listRowsSharingAnArticle: duplicateRows.sort(),
     brokenListLinks: brokenLinks.sort(),
+    articlesFoundByName: foundArticles.sort(),
+    unreadInfoboxParams: unread,
     unknownOverrideSlugs: unknownOverrides.sort(),
     nameVariantGroupsWithNoClan: unmatchedVariantGroups.sort(),
   };
@@ -555,6 +606,8 @@ Wrote data/clans.json, data/names.json (${nameEntries.length} names) and data/re
   unresolved relations:  ${report.unresolvedRelationships.length} names
   with parents:          ${report.counts.withParents}
   requests:              ${stats.network} network, ${stats.cached} cached`);
+  if (unread.length)
+    console.warn(`  ! infobox parameters nothing reads (renamed upstream?): ${unread.map((u) => `${u.param} (${u.uses})`).join(", ")}`);
   if (unknownOverrides.length) console.warn(`  ! overrides for unknown slugs: ${unknownOverrides.join(", ")}`);
 }
 

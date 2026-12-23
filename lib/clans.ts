@@ -19,12 +19,29 @@ export async function getSlugs(): Promise<string[]> {
   return (await readJson<ClansFile>("clans.json")).clans.map((c) => c.slug);
 }
 
+/** The two broad parts of Scotland clans are grouped into. */
+export type Area = "Highlands" | "Lowlands";
+
+/**
+ * Sort a free-text region into broad areas.
+ * @param region Region as the source words it, such as "Scottish Borders" or "Highlands and Lowlands".
+ * @returns The areas it mentions. A clan can belong to both, or to none when the wording is unclear.
+ */
+export function areasOf(region: string | undefined): Area[] {
+  if (!region) return [];
+  return [
+    ...(/highland|island|isle|hebrid|argyll/i.test(region) ? (["Highlands"] as const) : []),
+    ...(/lowland|border|march|galloway|lanark|fife/i.test(region) ? (["Lowlands"] as const) : []),
+  ];
+}
+
 /** Small per-clan summary for lists and search. */
 export type ClanSummary = {
   slug: string;
   name: string;
   motto?: string;
-  region?: string;
+  /** Broad parts of Scotland the clan belongs to, for filtering. Empty when its region is not recorded. */
+  areas: Area[];
   chiefed: boolean;
   /** First tartan, enough to weave it or draw its selvedge. */
   tartan?: { name: string; variant?: string; threadcount: string; palette: Record<string, string> };
@@ -40,7 +57,7 @@ export async function getSummaries(): Promise<ClanSummary[]> {
         slug: c.slug,
         name: c.name,
         ...(c.motto ? { motto: c.motto } : {}),
-        ...(c.region ? { region: c.region } : {}),
+        areas: areasOf(c.region),
         chiefed: c.chiefed,
         ...(t ? { tartan: { name: t.name, ...(t.variant ? { variant: t.variant } : {}), threadcount: t.threadcount, palette: t.palette } } : {}),
       };
