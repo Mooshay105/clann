@@ -107,3 +107,40 @@ export type NameEntry = {
 };
 
 export type NamesFile = { notes: Record<string, string>; names: NameEntry[] };
+
+/** A book that lists a surname as an Irish clan or family. */
+export type SeptListing = "grenham" | "langsyne";
+
+/** An Irish sept: a family group sharing a surname. Kept apart from the Scottish clans, whose "septs" are associated names. */
+export type IrishSept = {
+  slug: string;
+  /** The surname, such as "O'Brien". */
+  name: string;
+  /** Other anglicised spellings, for search. */
+  spellings: string[];
+  /** The surname in Irish, such as "Ó Briain", when the article gives it. */
+  irishName?: string;
+  /** Not set when Wikipedia has no article on the name. */
+  wikipediaUrl?: string;
+  wikidataId?: string;
+  text?: ClanText;
+  motto?: string;
+  mottoTranslation?: string;
+  /** The kingdom or lordship the family held. */
+  territory?: string;
+  /** The larger dynasty the family belonged to. */
+  parentHouse?: string;
+  founder?: string;
+  listedBy: SeptListing[];
+  tartans: ClanTartan[];
+};
+
+/** The shape of data/irish-septs.json. */
+export type IrishSeptsFile = {
+  generatedFrom: string[];
+  licences: Record<string, string>;
+  notes: Record<string, string>;
+  /** Names on the source list that were left out, because their article gives them no Irish origin. */
+  leftOut: string[];
+  septs: IrishSept[];
+};

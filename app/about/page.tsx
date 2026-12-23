@@ -32,6 +32,19 @@ export default function About() {
         several clans. Clann shows them as associated names. Being on a list does not mean descent from the clan.
       </p>
 
+      <h2>Irish septs</h2>
+      <p>
+        In Ireland the word means something else: a sept is a family group in its own right, sharing a surname and an
+        ancestor. No body decides which surnames count, as the Lord Lyon does for Scottish clans. Clann starts from
+        Wikipedia&rsquo;s <a href="https://en.wikipedia.org/wiki/List_of_Irish_clans">List of Irish clans</a>, which gathers
+        the names in John Grenham&rsquo;s <cite>Clans and Families of Ireland</cite> (1993) and the books of LangSyne
+        Publishers. Some names on that list, mostly ones Wikipedia describes as Scottish or English, are left out.
+      </p>
+      <p>
+        One surname often covers several unrelated Irish families. The history on each page is the start of the Wikipedia
+        article, credited the same way as for clans. Tartans named after Irish surnames are mostly modern designs.
+      </p>
+
       <h2>Tartans</h2>
       <p>
         Threadcounts come from <a href="https://github.com/thetartan/tartan-database">tartan-database</a>, which

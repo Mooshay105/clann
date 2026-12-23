@@ -210,6 +210,78 @@ h3 {
   color: #8a837d;
 }
 
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  border: 0;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  font-family: var(--font-sans), sans-serif;
+}
+
+.scope legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-size: 0.889rem;
+  color: var(--ink-soft);
+}
+
+.scope label {
+  position: relative;
+  cursor: pointer;
+}
+
+.scope label + label {
+  margin-left: -2px;
+}
+
+.plate .scope input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.scope span {
+  display: block;
+  padding: 0.35rem 0.9rem;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+
+.scope input:checked + span {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.scope input:focus-visible + span {
+  position: relative;
+  outline: 3px solid var(--heather);
+  outline-offset: 2px;
+}
+
+.index > h1 {
+  margin-bottom: 0.75rem;
+}
+
+.index > .note {
+  margin-bottom: 1rem;
+}
+
+.link {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--heather);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
 .band-caption {
   font-family: var(--font-sans), sans-serif;
   font-size: 0.889rem;
@@ -285,6 +357,7 @@ h3 {
   margin-top: 4rem;
 }
 
+.index > h1,
 .index > h2 {
   font-size: 2rem; /* 36 */
 }
@@ -536,6 +609,15 @@ h3 {
 }
 
 @media (max-width: 30rem) {
+  .scope {
+    flex-wrap: nowrap;
+  }
+
+  .scope span {
+    padding: 0.35rem 0.6rem;
+    white-space: nowrap;
+  }
+
   .entry {
     grid-template-columns: 2.5rem 1fr;
   }

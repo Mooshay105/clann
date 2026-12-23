@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { groupByLetter } from "@/components/ClanIndex";
 import { ClanEntry, listNames } from "@/components/ClanEntry";
-import { search } from "@/components/Finder";
+import { search } from "@/lib/search";
 import { labels } from "@/components/Tartan";
 import TartanCloth from "@/components/TartanCloth";
 import type { ClanSummary, SurnameHit } from "@/lib/clans";
@@ -29,7 +29,7 @@ const surnames: SurnameHit[] = [
 ];
 
 describe("Finder search", () => {
-  const ids = (q: string) => search(q, clans, surnames).map((r) => (r.kind === "clan" ? r.clan.slug : `name:${r.hit.key}`));
+  const ids = (q: string) => search(q, clans, surnames).map((r) => (r.kind === "surname" ? `name:${r.hit.key}` : r.kind === "clan" ? r.clan.slug : r.sept.slug));
 
   test("empty query finds nothing", () => {
     expect(search("", clans, surnames)).toEqual([]);

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClanEntry, listNames } from "@/components/ClanEntry";
+import { SeptEntry } from "@/components/SeptEntry";
 import { getName, getNameSlugs, getSummaries } from "@/lib/clans";
+import { getSeptByName } from "@/lib/septs";
 
 export async function generateStaticParams() {
   return (await getNameSlugs()).map((name) => ({ name }));
@@ -23,6 +25,7 @@ export default async function NamePage({ params }: PageProps<"/names/[name]">) {
   const summaries = new Map((await getSummaries()).map((s) => [s.slug, s]));
   const others = entry.spellings.filter((s) => s !== entry.name);
   const own = entry.clans.filter((c) => c.as === "clan");
+  const irish = await getSeptByName([entry.name, ...entry.spellings]);
   const septOf = entry.clans.filter((c) => c.as === "sept");
 
   return (
@@ -55,6 +58,16 @@ export default async function NamePage({ params }: PageProps<"/names/[name]">) {
               const s = summaries.get(c.slug);
               return s ? <ClanEntry key={c.slug} clan={s} /> : null;
             })}
+          </ul>
+        </section>
+      )}
+
+      {irish && (
+        <section aria-labelledby="irish">
+          <h2 id="irish">In Ireland</h2>
+          <p className="note">An Irish sept uses this name too. Sharing a surname does not mean the families are related.</p>
+          <ul className="entries">
+            <SeptEntry sept={irish} />
           </ul>
         </section>
       )}
