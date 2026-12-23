@@ -38,7 +38,7 @@ export default function About() {
         ancestor. No body decides which surnames count, as the Lord Lyon does for Scottish clans. Clann starts from
         Wikipedia&rsquo;s <a href="https://en.wikipedia.org/wiki/List_of_Irish_clans">List of Irish clans</a>, which gathers
         the names in John Grenham&rsquo;s <cite>Clans and Families of Ireland</cite> (1993) and the books of LangSyne
-        Publishers. Names that Wikipedia gives a Scottish or English origin, and no Irish one, are left out.
+        Publishers. Some names on that list, mostly ones Wikipedia describes as Scottish or English, are left out.
       </p>
       <p>
         One surname often covers several unrelated Irish families. The history on each page is the start of the Wikipedia
