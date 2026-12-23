@@ -9,7 +9,8 @@
 		"typecheck": "next typegen && tsc --noEmit",
 		"test": "bun test",
 		"lint": "eslint",
-		"pull-data": "tsx scripts/pull-data.ts"
+		"pull-data": "tsx scripts/pull-data.ts",
+		"pull-irish-septs": "tsx scripts/pull-irish-septs.ts"
 	},
 	"dependencies": {
 		"next": "16.4.6",

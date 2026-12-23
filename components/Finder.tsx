@@ -5,103 +5,106 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { ClanSummary, SurnameHit } from "@/lib/clans";
 import { normName } from "@/lib/normalise";
+import { parseScope, resultHref, SCOPES, search, type Scope } from "@/lib/search";
+import type { SeptSummary } from "@/lib/septs";
 import { tartanLabel } from "@/lib/tartan/labels";
 import { ClanEntry, listNames } from "./ClanEntry";
+import { SeptEntry } from "./SeptEntry";
 import TartanCloth from "./TartanCloth";
 
-const sortKey = (name: string) => normName(name.replace(/^clan\s+/i, ""));
-
-// ?q= in the URL, read without a setState-in-effect round trip. Empty during prerender.
 const subscribe = (cb: () => void) => {
   window.addEventListener("popstate", cb);
   return () => window.removeEventListener("popstate", cb);
 };
-const urlQuery = () => new URLSearchParams(window.location.search).get("q") ?? "";
-const noQuery = () => "";
+const urlSearch = () => window.location.search;
+const noSearch = () => "";
 
-type Result =
-  | { kind: "clan"; score: number; clan: ClanSummary }
-  | { kind: "surname"; score: number; hit: SurnameHit };
+/** Lowest score of a match good enough to point out when it lies outside the chosen scope. */
+const STRONG_MATCH = 70;
 
-export function search(q: string, clans: ClanSummary[], surnames: SurnameHit[]): Result[] {
-  if (!q) return [];
-  const out: Result[] = [];
-  for (const clan of clans) {
-    const key = sortKey(clan.name);
-    let score = 0;
-    if (key === q) score = 100;
-    else if (key.startsWith(q)) score = 80;
-    else if (key.split(" ").some((w) => w.startsWith(q))) score = 60;
-    else if (q.length >= 3 && key.includes(q)) score = 40;
-    else if (q.length >= 4 && clan.motto && normName(clan.motto).includes(q)) score = 10;
-    if (score) out.push({ kind: "clan", score, clan });
-  }
-  for (const hit of surnames) {
-    const keys = [hit.key, ...hit.spellings.map(normName)];
-    let score = 0;
-    if (keys.includes(q)) score = 90;
-    else if (q.length >= 3 && keys.some((k) => k.startsWith(q))) score = 50;
-    if (score) out.push({ kind: "surname", score, hit });
-  }
-  return out.sort(
-    (a, b) =>
-      b.score - a.score ||
-      (a.kind === "clan" ? sortKey(a.clan.name) : a.hit.key).localeCompare(b.kind === "clan" ? sortKey(b.clan.name) : b.hit.key)
-  );
-}
+/** Wording of the search box for each scope. */
+const COPY: Record<Scope, { title: string; help: string; placeholder: string }> = {
+  scottish: {
+    title: "Find your clan",
+    help: "Type a clan or a surname. Many surnames belong to a clan as a sept.",
+    placeholder: "MacDonald, Grant, McGrouther…",
+  },
+  irish: {
+    title: "Find your sept",
+    help: "Type an Irish surname, with or without the O’.",
+    placeholder: "O’Brien, Murphy, McCarthy…",
+  },
+  both: {
+    title: "Find your clan",
+    help: "Type a surname to look through Scottish clans and Irish septs together.",
+    placeholder: "Kennedy, Campbell, O’Neill…",
+  },
+};
 
 export default function Finder({
   clans,
   surnames,
-  defaultSlug,
+  septs,
+  defaultClan,
+  defaultSept,
 }: {
   clans: ClanSummary[];
   surnames: SurnameHit[];
-  defaultSlug: string;
+  septs: SeptSummary[];
+  /** Slug of the clan whose cloth fills the band before a search. */
+  defaultClan: string;
+  /** Slug of the sept whose cloth fills it when only Irish septs are searched. */
+  defaultSept: string;
 }) {
   const router = useRouter();
-  const fromUrl = useSyncExternalStore(subscribe, urlQuery, noQuery);
+  const params = new URLSearchParams(useSyncExternalStore(subscribe, urlSearch, noSearch));
   const [typed, setTyped] = useState<string | null>(null);
-  const input = typed ?? fromUrl;
+  const [picked, setPicked] = useState<Scope | null>(null);
+  const input = typed ?? params.get("q") ?? "";
+  const scope = picked ?? parseScope(params.get("in"));
   const q = normName(input);
+  const copy = COPY[scope];
 
   const bySlug = useMemo(() => new Map(clans.map((c) => [c.slug, c])), [clans]);
-  const results = useMemo(() => search(q, clans, surnames), [q, clans, surnames]);
+  const all = useMemo(() => search(q, clans, surnames, septs), [q, clans, surnames, septs]);
+  const inScope = (kind: string) => scope === "both" || (kind === "sept") === (scope === "irish");
+  const results = all.filter((r) => inScope(r.kind));
+  const elsewhere = all.filter((r) => !inScope(r.kind) && r.score >= STRONG_MATCH).length;
   const clanResults = results.filter((r) => r.kind === "clan").slice(0, 12);
   const surnameResults = results.filter((r) => r.kind === "surname").slice(0, 8);
+  const septResults = results.filter((r) => r.kind === "sept").slice(0, 12);
 
-  // The band shows the cloth of the best match that has a tartan.
-  const shown = useMemo(() => {
-    for (const r of results) {
-      const candidates = r.kind === "clan" ? [r.clan] : r.hit.clans.map((s) => bySlug.get(s)!).filter(Boolean);
-      const withTartan = candidates.find((c) => c.tartan);
-      if (withTartan) return withTartan;
-    }
-    return bySlug.get(defaultSlug);
-  }, [results, bySlug, defaultSlug]);
+  const candidates = results.flatMap((r) => {
+    if (r.kind === "sept") return [{ href: resultHref(r), tartan: r.sept.tartan }];
+    const found = r.kind === "clan" ? [r.clan] : r.hit.clans.flatMap((s) => bySlug.get(s) ?? []);
+    return found.map((c) => ({ href: `/clans/${c.slug}`, tartan: c.tartan }));
+  });
+  const fallback =
+    scope === "irish"
+      ? { href: `/septs/${defaultSept}`, tartan: septs.find((s) => s.slug === defaultSept)?.tartan }
+      : { href: `/clans/${defaultClan}`, tartan: bySlug.get(defaultClan)?.tartan };
+  const shown = candidates.find((c) => c.tartan) ?? fallback;
 
-  const top = results[0];
-  const topHref = top ? (top.kind === "clan" ? `/clans/${top.clan.slug}` : `/names/${top.hit.key.replace(/ /g, "-")}`) : undefined;
-
-  function update(value: string) {
+  function update(value: string, next: Scope) {
     setTyped(value);
-    const url = value ? `?q=${encodeURIComponent(value)}` : window.location.pathname;
-    window.history.replaceState(null, "", url);
+    setPicked(next);
+    const url = new URLSearchParams({ ...(value ? { q: value } : {}), ...(next === "scottish" ? {} : { in: next }) }).toString();
+    window.history.replaceState(null, "", url ? `?${url}` : window.location.pathname);
   }
 
   return (
     <section className="finder" aria-labelledby="finder-title">
       <div className="band">
-        {shown?.tartan && (
+        {shown.tartan && (
           <TartanCloth
-            key={shown.slug}
+            key={shown.href}
             threadcount={shown.tartan.threadcount}
             palette={shown.tartan.palette}
             label={tartanLabel(shown.tartan)}
             width="100%"
             height={300}
             settPx={340}
-            idPrefix={`band-${shown.slug}`}
+            idPrefix={`band-${shown.href.replace(/\//g, "-")}`}
             className="band-cloth"
           />
         )}
@@ -110,40 +113,49 @@ export default function Finder({
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            if (topHref) router.push(topHref);
+            if (results[0]) router.push(resultHref(results[0]));
           }}
         >
-          <h1 id="finder-title">Find your clan</h1>
+          <h1 id="finder-title">{copy.title}</h1>
           <label htmlFor="finder-q" className="plate-help">
-            Type a clan or a surname. Many surnames belong to a clan as a sept.
+            {copy.help}
           </label>
           <input
             id="finder-q"
             type="search"
             autoComplete="off"
             spellCheck={false}
-            placeholder="MacDonald, Grant, McGrouther…"
+            placeholder={copy.placeholder}
             value={input}
-            onChange={(e) => update(e.target.value)}
+            onChange={(e) => update(e.target.value, scope)}
           />
+          <fieldset className="scope">
+            <legend>Search in</legend>
+            {SCOPES.map(({ value, label }) => (
+              <label key={value}>
+                <input type="radio" name="scope" value={value} checked={scope === value} onChange={() => update(input, value)} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
         </form>
       </div>
-      {shown?.tartan && (
+      {shown.tartan && (
         <p className="band-caption">
-          The cloth above is the <Link href={`/clans/${shown.slug}`}>{tartanLabel(shown.tartan)}</Link>.
+          The cloth above is the <Link href={shown.href}>{tartanLabel(shown.tartan)}</Link>.
         </p>
       )}
 
       <div className="results" aria-live="polite">
         {q && results.length === 0 && (
           <p className="note">
-            No clan or surname matches “{input}”. Try another spelling: Mc and Mac are treated the same, but MacGrouther
-            and MacGruther are not.
+            {scope === "irish" ? "No Irish sept" : scope === "both" ? "No clan, surname or sept" : "No clan or surname"} matches
+            “{input}”. Try another spelling{scope === "irish" ? "." : ": Mc and Mac are treated the same, but MacGrouther and MacGruther are not."}
           </p>
         )}
         {clanResults.length > 0 && (
           <>
-            <h2>Clans</h2>
+            <h2>{scope === "both" ? "Scottish clans" : "Clans"}</h2>
             <ul className="entries">
               {clanResults.map((r) =>
                 r.kind === "clan" ? <ClanEntry key={r.clan.slug} clan={r.clan} /> : null
@@ -153,7 +165,7 @@ export default function Finder({
         )}
         {surnameResults.length > 0 && (
           <>
-            <h2>Surnames</h2>
+            <h2>{scope === "both" ? "Scottish surnames" : "Surnames"}</h2>
             <ul className="entries">
               {surnameResults.map((r) =>
                 r.kind === "surname" ? (
@@ -169,6 +181,24 @@ export default function Finder({
               )}
             </ul>
           </>
+        )}
+        {septResults.length > 0 && (
+          <>
+            <h2>Irish septs</h2>
+            <ul className="entries">
+              {septResults.map((r) => (r.kind === "sept" ? <SeptEntry key={r.sept.slug} sept={r.sept} /> : null))}
+            </ul>
+          </>
+        )}
+        {elsewhere > 0 && (
+          <p className="note">
+            {scope === "irish"
+              ? `This also matches ${elsewhere === 1 ? "a Scottish clan or surname" : `${elsewhere} Scottish clans and surnames`}.`
+              : `This also matches ${elsewhere === 1 ? "an Irish sept" : `${elsewhere} Irish septs`}.`}{" "}
+            <button type="button" className="link" onClick={() => update(input, "both")}>
+              Search both
+            </button>
+          </p>
         )}
       </div>
     </section>

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SeptEntry } from "@/components/SeptEntry";
 import Tartan from "@/components/Tartan";
 import TartanCloth from "@/components/TartanCloth";
 import { getClan, getSlugs, getSurnames, nameSlug } from "@/lib/clans";
 import { normName } from "@/lib/normalise";
+import { getSeptByName } from "@/lib/septs";
 import { tartanLabel } from "@/lib/tartan/labels";
 import type { ClanRef } from "@/lib/types";
 
@@ -47,6 +49,7 @@ export default async function ClanPage({ params }: PageProps<"/clans/[slug]">) {
   const surnameKey = new Map<string, string>();
   for (const s of surnames) for (const sp of [s.name, ...s.spellings]) surnameKey.set(normName(sp), s.key);
 
+  const irish = await getSeptByName([clan.name.replace(/^clan\s+/i, "")]);
   const band = clan.tartans[0];
   const linkedBranches = clan.branches.filter((b) => b.slug);
   const otherBranches = clan.branches.filter((b) => !b.slug);
@@ -232,6 +235,16 @@ export default async function ClanPage({ params }: PageProps<"/clans/[slug]">) {
                     </li>
                   );
                 })}
+              </ul>
+            </section>
+          )}
+
+          {irish && (
+            <section aria-labelledby="irish">
+              <h2 id="irish">In Ireland</h2>
+              <p className="note">An Irish sept uses this name too. Sharing a surname does not mean the families are related.</p>
+              <ul className="entries">
+                <SeptEntry sept={irish} />
               </ul>
             </section>
           )}
